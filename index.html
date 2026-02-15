@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contacts Ultra Final</title>
+
+<style>
+:root{--bg:#020617;--card:rgba(255,255,255,0.06);--accent:#22c55e;--text:#e2e8f0;--muted:#94a3b8;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui;background:linear-gradient(180deg,#020617,#0f172a);color:var(--text);} 
+header{padding:20px;text-align:center;font-size:22px;font-weight:600;}
+.tabs{display:flex;justify-content:center;gap:12px;margin-bottom:15px;}
+.tab{padding:10px 22px;border-radius:999px;background:#0f172a;cursor:pointer;}
+.tab.active{background:var(--accent);color:black;font-weight:600;}
+.container{max-width:650px;margin:auto;padding:18px;}
+.search{width:100%;padding:14px;border-radius:14px;border:none;background:#0f172a;color:white;margin-bottom:15px;}
+.card{backdrop-filter:blur(20px);background:var(--card);padding:16px;margin-top:12px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--accent);margin-right:12px;display:flex;align-items:center;justify-content:center;color:black;font-weight:700;}
+.row{display:flex;align-items:center;}
+.small{color:var(--muted);font-size:13px;}
+.callBtn{background:var(--accent);border:none;padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;margin-right:8px;}
+.delete{background:#ef4444;padding:6px 12px;border-radius:8px;border:none;color:white;cursor:pointer;font-size:12px;}
+.fab{position:fixed;bottom:25px;right:25px;width:62px;height:62px;border-radius:50%;background:var(--accent);color:black;font-size:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;}
+.modal-box{background:#020617;padding:25px;border-radius:18px;width:92%;max-width:420px;}
+input{width:100%;padding:14px;margin-bottom:10px;border-radius:12px;border:none;background:#0f172a;color:white;}
+.modal-actions{display:flex;gap:10px;margin-top:10px;}
+.cancelBtn{background:#475569;color:white;border:none;padding:12px;border-radius:12px;cursor:pointer;flex:1;}
+.saveBtn{background:var(--accent);border:none;padding:12px;border-radius:12px;cursor:pointer;flex:1;}
+</style>
+</head>
+
+<body>
+<header>Contacts Ultra</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('contacts')">Contacts</div>
+  <div class="tab" onclick="switchTab('logs')">Call Logs</div>
+</div>
+
+<div class="container">
+<input class="search" placeholder="Search..." oninput="search(this.value)">
+<div id="contactsSection"></div>
+<div id="logsSection" style="display:none"></div>
+</div>
+
+<div class="fab" onclick="openModal()">+</div>
+
+<div class="modal" id="modal">
+<div class="modal-box">
+<h3>Add Contact</h3>
+<input id="nameInput" placeholder="Name">
+<input id="phoneInput" placeholder="Phone">
+<input type="file" id="photoInput" accept="image/*">
+<div class="modal-actions">
+<button class="cancelBtn" onclick="closeModal()">Cancel</button>
+<button class="saveBtn" onclick="saveContact()">Save</button>
+</div>
+</div>
+</div>
+
+<script>
+let contacts = JSON.parse(localStorage.getItem("contacts")) || [];
+let logs = JSON.parse(localStorage.getItem("logs")) || [];
+
+function switchTab(tab){
+ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+ if(tab==='contacts'){contactsSection.style.display='block';logsSection.style.display='none';document.querySelectorAll('.tab')[0].classList.add('active');}
+ else{contactsSection.style.display='none';logsSection.style.display='block';document.querySelectorAll('.tab')[1].classList.add('active');}
+}
+
+function openModal(){ modal.style.display='flex'; }
+function closeModal(){ modal.style.display='none'; }
+
+function saveContact(){
+ let name=nameInput.value, phone=phoneInput.value, photoFile=photoInput.files[0];
+ if(!name||!phone) return alert('Enter name + phone');
+ if(photoFile){let r=new FileReader();r.onload=e=>addContact(name,phone,e.target.result);r.readAsDataURL(photoFile);} 
+ else addContact(name,phone,null);
+}
+
+function addContact(name,phone,photo){
+ contacts.push({name,phone,photo});
+ localStorage.setItem('contacts',JSON.stringify(contacts));
+ closeModal();
+ showAll();
+}
+
+function makeCall(contact){
+ logs.push({name:contact.name,note:'Outgoing call',date:new Date().toLocaleString(),photo:contact.photo});
+ localStorage.setItem('logs',JSON.stringify(logs));
+ alert('Call simulated. Log saved.');
+ showAll();
+});
+ localStorage.setItem('logs',JSON.stringify(logs));
+ showAll();
+}
+
+function deleteContact(i){contacts.splice(i,1);localStorage.setItem('contacts',JSON.stringify(contacts));showAll();}
+function deleteLog(i){logs.splice(i,1);localStorage.setItem('logs',JSON.stringify(logs));showAll();}
+
+function search(q){q=q.toLowerCase();showAll(q);} 
+
+function avatar(photo,name){return photo?`<img src="${photo}" class="avatar">`:`<div class="avatar">${name.charAt(0)}</div>`;}
+
+function showAll(q=''){
+ contactsSection.innerHTML=''; logsSection.innerHTML='';
+
+ contacts.filter(c=>c.name.toLowerCase().includes(q)).forEach((c,i)=>{
+ contactsSection.innerHTML+=`<div class="card"><div class="row">${avatar(c.photo,c.name)}<div><b>${c.name}</b><br><span class="small">${c.phone}</span></div></div><div><button class="callBtn" onclick='makeCall(${JSON.stringify(c)})'>Call</button><button class="delete" onclick="deleteContact(${i})">Delete</button></div></div>`;
+ });
+
+ logs.filter(l=>l.name.toLowerCase().includes(q)).slice().reverse().forEach((l,i)=>{
+ logsSection.innerHTML+=`<div class="card"><div class="row">${avatar(l.photo,l.name)}<div><b>${l.name}</b><br><span class="small">${l.note}<br>${l.date}</span></div></div><button class="delete" onclick="deleteLog(${i})">Delete</button></div>`;
+ });
+}
+
+showAll();
+</script>
+
+</body>
+</html>
